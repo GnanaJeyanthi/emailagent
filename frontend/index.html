@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email Follow-Up Agent — Dashboard</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --blue: #2563eb;
+      --blue-hover: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+    /* Sidebar */
+    .sidebar {
+      width: 240px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .brand {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--blue);
+      padding: 0 12px 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
+    }
+    .nav-btn:hover { background: var(--bg); color: var(--text); }
+    .nav-btn.active { background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+    .badge-count {
+      background: var(--border);
+      color: var(--text);
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .nav-btn.active .badge-count { background: var(--blue); color: #fff; }
+
+    /* Main Content */
+    .main {
+      flex: 1;
+      padding: 28px 32px;
+      overflow-y: auto;
+      max-width: 1280px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .header h1 { font-size: 22px; font-weight: 700; }
+    .header p { font-size: 14px; color: var(--muted); margin-top: 2px; }
+
+    /* Stats Grid */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .stat-label { font-size: 13px; color: var(--muted); font-weight: 500; }
+    .stat-value { font-size: 28px; font-weight: 700; margin-top: 6px; color: var(--text); }
+    .stat-sub { font-size: 12px; color: var(--blue); margin-top: 4px; }
+
+    /* Split Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .email-list { display: flex; flex-direction: column; }
+    .email-item {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .email-item:last-child { border-bottom: none; }
+    .email-item:hover { background: var(--bg); }
+    .email-item.selected { background: var(--blue-soft); border-left: 3px solid var(--blue); }
+    .email-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    .sender { font-weight: 600; font-size: 14px; }
+    .subject { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+    .snippet { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tags { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .prio-high { background: var(--red-soft); color: var(--red); }
+    .prio-medium { background: var(--amber-soft); color: var(--amber); }
+    .prio-low { background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
+    .status-pending { background: var(--blue-soft); color: var(--blue); }
+    .status-approved { background: var(--green-soft); color: var(--green); }
+    .status-rejected { background: var(--red-soft); color: var(--red); }
+    .meeting-tag { background: #f3e8ff; color: #7e22ce; }
+
+    /* Detail & AI Draft */
+    .detail-body { padding: 20px; }
+    .detail-meta { font-size: 13px; color: var(--muted); margin-bottom: 14px; line-height: 1.5; }
+    .original-msg {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      margin-bottom: 18px;
+    }
+    .draft-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--blue);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13.5px;
+      line-height: 1.5;
+      resize: vertical;
+      margin-bottom: 16px;
+    }
+    textarea:focus { outline: 2px solid var(--blue); border-color: transparent; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: var(--blue-hover); }
+    .btn-danger { background: var(--surface); color: var(--red); border-color: var(--border); }
+    .btn-danger:hover { background: var(--red-soft); border-color: var(--red); }
+
+    @media (max-width: 900px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); padding: 12px; }
+      .brand { display: none; }
+      .workspace { grid-template-columns: 1fr; }
+      .main { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">✉️ Email Agent</div>
+    <button class="nav-btn active" onclick="setFilter('all', this)">
+      <span>Dashboard & Inbox</span>
+      <span class="badge-count" id="count-all">0</span>
+    </button>
+    <button class="nav-btn" onclick="setFilter('pending', this)">
+      <span>Pending Follow-ups</span>
+      <span class="badge-count" id="count-pending">0</span>
+    </button>
+    <button class="nav-btn" onclick="setFilter('approved', this)">
+      <span>Approved Drafts</span>
+      <span class="badge-count" id="count-approved">0</span>
+    </button>
+    <button class="nav-btn" onclick="setFilter('rejected', this)">
+      <span>Rejected</span>
+      <span class="badge-count" id="count-rejected">0</span>
+    </button>
+  </aside>
+
+  <main class="main">
+    <div class="header">
+      <div>
+        <h1>Email Follow-Up Agent</h1>
+        <p>AI-assisted inbox triage, draft generation, and human-in-the-loop approval</p>
+      </div>
+    </div>
+
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Threads Reviewed</div>
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-sub">Last 7 days (Primary)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pending Follow-ups</div>
+        <div class="stat-value" id="stat-pending">0</div>
+        <div class="stat-sub">Awaiting your review</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Approved Drafts</div>
+        <div class="stat-value" id="stat-approved">0</div>
+        <div class="stat-sub">Ready / Sent</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Meetings Detected</div>
+        <div class="stat-value" id="stat-meetings">0</div>
+        <div class="stat-sub">Calendar sync ready</div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="panel">
+        <div class="panel-header">
+          <span id="list-title">Inbox Threads</span>
+        </div>
+        <div class="email-list" id="email-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span>AI Follow-Up Preview</span>
+        </div>
+        <div class="detail-body" id="detail-body"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const emails = [
+      {
+        id: 1,
+        sender: "Sarah Chen <sarah.chen@acme.io>",
+        subject: "Q4 Partnership Proposal & Next Steps",
+        time: "2h ago",
+        priority: "High",
+        status: "pending",
+        isMeeting: true,
+        original: "Hi! Following up on our call last week—would you be available this Thursday at 2:00 PM to finalize the Q4 partnership terms? Let me know if that works.",
+        draft: "Hi Sarah,\n\nThanks for reaching out! Thursday at 2:00 PM works great for me. I'll send over a Google Meet invite shortly so we can finalize the Q4 partnership terms.\n\nBest regards,"
+      },
+      {
+        id: 2,
+        sender: "Marcus Vance <marcus@vancelabs.dev>",
+        subject: "API Rate Limit Question on Staging",
+        time: "5h ago",
+        priority: "High",
+        status: "pending",
+        isMeeting: false,
+        original: "Hey team, we're seeing 429 responses on the staging webhook endpoint during load testing. Can you confirm the current rate limit?",
+        draft: "Hi Marcus,\n\nThanks for flagging this. Our staging environment is currently capped at 100 requests/minute per key. I can temporarily bump your staging quota if you're running load tests today—just let me know.\n\nBest,"
+      },
+      {
+        id: 3,
+        sender: "Elena Rostova <elena@northstar.co>",
+        subject: "Invoice #4092 Confirmation",
+        time: "1d ago",
+        priority: "Medium",
+        status: "pending",
+        isMeeting: false,
+        original: "Hi, could you please confirm receipt of Invoice #4092 and let us know the expected payment date?",
+        draft: "Hi Elena,\n\nConfirming we have received Invoice #4092. It is scheduled for processing in this Friday's payment run.\n\nBest regards,"
+      },
+      {
+        id: 4,
+        sender: "DevOps Digest <alerts@cloudops.io>",
+        subject: "Weekly Infrastructure Summary",
+        time: "2d ago",
+        priority: "Low",
+        status: "approved",
+        isMeeting: false,
+        original: "Your weekly uptime report: 99.98% across all production clusters. No action required.",
+        draft: "Thanks for the update!"
+      }
+    ];
+
+    let currentFilter = "all";
+    let selectedId = 1;
+
+    function updateStats() {
+      const pending = emails.filter(e => e.status === "pending").length;
+      const approved = emails.filter(e => e.status === "approved").length;
+      const rejected = emails.filter(e => e.status === "rejected").length;
+      const meetings = emails.filter(e => e.isMeeting).length;
+
+      document.getElementById("stat-total").textContent = emails.length;
+      document.getElementById("stat-pending").textContent = pending;
+      document.getElementById("stat-approved").textContent = approved;
+      document.getElementById("stat-meetings").textContent = meetings;
+
+      document.getElementById("count-all").textContent = emails.length;
+      document.getElementById("count-pending").textContent = pending;
+      document.getElementById("count-approved").textContent = approved;
+      document.getElementById("count-rejected").textContent = rejected;
+    }
+
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderList();
+    }
+
+    function renderList() {
+      const list = document.getElementById("email-list");
+      const filtered = currentFilter === "all" ? emails : emails.filter(e => e.status === currentFilter);
+      list.innerHTML = filtered.map(e => `
+        <div class="email-item ${e.id === selectedId ? 'selected' : ''}" onclick="selectEmail(${e.id})">
+          <div class="email-top">
+            <span class="sender">${e.sender}</span>
+            <span style="font-size:12px;color:var(--muted)">${e.time}</span>
+          </div>
+          <div class="subject">${e.subject}</div>
+          <div class="snippet">${e.original}</div>
+          <div class="tags">
+            <span class="pill prio-${e.priority.toLowerCase()}">${e.priority} Priority</span>
+            <span class="pill status-${e.status}">${e.status.toUpperCase()}</span>
+            ${e.isMeeting ? '<span class="pill meeting-tag">📅 Meeting</span>' : ''}
+          </div>
+        </div>
+      `).join("") || `<div style="padding:24px;text-align:center;color:var(--muted);font-size:14px;">No emails in this view.</div>`;
+    }
+
+    function selectEmail(id) {
+      selectedId = id;
+      renderList();
+      renderDetail();
+    }
+
+    function renderDetail() {
+      const e = emails.find(x => x.id === selectedId);
+      const container = document.getElementById("detail-body");
+      if (!e) {
+        container.innerHTML = `<p style="color:var(--muted);font-size:14px;">Select an email thread to preview the AI-generated reply.</p>`;
+        return;
+      }
+      container.innerHTML = `
+        <div class="detail-meta">
+          <strong>From:</strong> ${e.sender}<br/>
+          <strong>Subject:</strong> ${e.subject}
+        </div>
+        <div class="original-msg">${e.original}</div>
+        <div class="draft-label">
+          <span>AI-Generated Follow-Up Draft</span>
+          ${e.isMeeting ? '<span style="color:#7e22ce;">📅 Will create Google Meet on approval</span>' : ''}
+        </div>
+        <textarea id="draft-text">${e.draft}</textarea>
+        <div class="actions">
+          <button class="btn btn-primary" onclick="updateStatus(${e.id}, 'approved')">✓ Approve Draft</button>
+          <button class="btn btn-danger" onclick="updateStatus(${e.id}, 'rejected')">✕ Reject</button>
+        </div>
+      `;
+    }
+
+    function updateStatus(id, status) {
+      const e = emails.find(x => x.id === id);
+      if (e) {
+        const text = document.getElementById("draft-text");
+        if (text) e.draft = text.value;
+        e.status = status;
+      }
+      updateStats();
+      renderList();
+      renderDetail();
+    }
+
+    updateStats();
+    renderList();
+    renderDetail();
+  </script>
+</body>
+</html>
